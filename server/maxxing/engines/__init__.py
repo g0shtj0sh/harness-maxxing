@@ -1,8 +1,9 @@
 """Engines: the coding agent CLI that runs Harness's turns (Claude Code by default).
 
 ONE active engine for the whole of Harness (`config.engine`, Settings -> Engine): every session - archived ones too -,
-agent, Jarvis, cron and Telegram message runs on it; switching it moves them all at their next message. There is no
-per-session engine and no hidden fallback: what the active engine cannot do (CAPS) is greyed in the UI and refused by
+agent, Jarvis, cron and Telegram message runs on it; switching it moves them all at their next message. A session (or
+a topic, a project, an agent folder through `engine` in its .maxxing.json) may choose its own: engines/per_session.py.
+There is no hidden fallback: what the active engine cannot do (CAPS) is greyed in the UI and refused by
 the server with the reason, never run on another engine behind the user's back.
 
 How an engine plugs in (docs/dev/ENGINES.md): outside this package no file knows the format of an engine. The runner

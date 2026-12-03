@@ -4,7 +4,7 @@ section: Using Harness Maxxing
 # Engines
 
 An engine is the coding agent that does the work: it reads your files, runs commands and answers. **One engine runs
-the whole of Harness**: every session (archived ones too), agent, Jarvis, scheduled job and Telegram message, plus the
+the whole of Harness** (a session may choose its own: see An engine for one session below): every session (archived ones too), agent, Jarvis, scheduled job and Telegram message, plus the
 small calls Harness makes for you (session titles, summaries, commit messages). Nothing changes until you switch: a new
 installation runs on Claude Code (or the engine chosen at installation), and looking at the other engines in Settings
 never moves anything.
@@ -220,6 +220,16 @@ another engine behind your back. In the chat, these stay in their place, greyed,
 (in their description, or their tooltip on a computer and a line under them on a phone): plan mode (the session's options, a new session, `/plan`), **Question** and **Add to task** on the
 messages waiting during a turn, and a favourite model whose provider has no key (**no key**). Change the setting
 (permission mode, plan mode, the agent's settings) or switch to an engine that can.
+
+## An engine for one session
+
+A session can run on another engine than the rest of Harness: open the **model menu** under the message box, pick the
+engine in its **Engine** section (only the engines that are ready are listed), then its model. Its next message runs on
+that engine, which **catches up** like after a switch (a line in the session says so); the rest of Harness does not move.
+**Default** goes back to the engine of the topic, else of Harness. Each engine keeps the model you chose for it in that
+session. What the session's engine cannot do is greyed or refused with the reason, as above. A topic, a project or an
+agent folder can also name its engine: `"engine": "codex"` in its `.maxxing.json` (the nearest one wins; a session's
+own choice comes first).
 
 ## An engine of your own
 

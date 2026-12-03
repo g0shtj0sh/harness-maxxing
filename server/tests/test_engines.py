@@ -79,8 +79,9 @@ def _turns(client, sid: str, n: int) -> dict:
 
 def test_claude_code_by_default_and_no_engine_per_session(client, topic, oc, mx):
     assert engines.active(config.load_config()) == "claude-code"
-    s = client.post("/api/sessions", json={"path": topic, "message": "hello", "engine": "opencode"}).json()
-    assert s["engine"] == "claude-code"                        # the field is gone: one engine for all
+    # a session may choose its engine (tests/test_session_engine.py); without a choice, Harness's
+    s = client.post("/api/sessions", json={"path": topic, "message": "hello"}).json()
+    assert s["engine"] == "claude-code" and s["engine_next"] == "claude-code"
     wait_idle(client, s["id"])
     assert _calls(oc) == [] and _claude(mx)
 

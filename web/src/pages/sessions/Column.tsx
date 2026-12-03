@@ -95,6 +95,7 @@ import { FileMenu } from './FileMenu'
 import { ItemContext } from './Items'
 import { CutContext, type CutActions } from './Cut'
 import { CompactGauge, ModelPicker, StateBadge } from './Widgets'
+import { useSessionEngine, useSetSessionEngine } from '@/features/engines/SessionEngine'
 import { useSlashCommands } from './slashCommands'
 import { SessionOptions, type OptionAction } from './SessionOptions'
 import { QUOTE_EVENT } from '@/features/code/api'
@@ -620,7 +621,8 @@ export function SessionColumn({ col, sid, variant, index, count, place, agentRun
 
   const tgLinked = !!tg?.configured && !!tg?.chat
   // a session on another engine (Settings -> Engine) does not need Claude's sign-in
-  const eng = useActiveEngine()                     // one engine for all Harness: what the chat offers comes from it
+  const eng = useSessionEngine(session?.engine_next) // the session's own engine, else Harness's
+  const setEngine = useSetSessionEngine()
   const planOk = !eng.caps || eng.caps.plan_mode      // no plan mode: greyed (an old one can still be switched off)
   // what the active engine cannot do is greyed with this reason, never hidden
   const notWith = t('engoff.notWith', { engine: eng.caps?.label || eng.id })
@@ -952,7 +954,7 @@ export function SessionColumn({ col, sid, variant, index, count, place, agentRun
             toolbar={
               session ? (
                 <>
-                  <ModelPicker chosen={session.model} real={session.real_model} contextTokens={session.context_tokens} onChange={actions.model} effort={session.effort || ''} onEffort={actions.effort} />
+                  <ModelPicker chosen={session.model} real={session.real_model} contextTokens={session.context_tokens} onChange={actions.model} effort={session.effort || ''} onEffort={actions.effort} engine={session.engine_next} engineChoice={session.engine_choice} engineDefault={session.engine_inherited} onEngine={(e) => setEngine.mutate({ id: sid, engine: e })} />
                   <CompactGauge tokens={session.context_tokens} window={session.context_window} model={session.model} realModel={session.real_model} setting={session.compact_tokens} />
                   {session.plan_mode && <PlanChip session={session} />}
                   <VoiceCall sid={sid} running={running} queueCount={session.queue || 0} onSend={(text, atts, call) => onSend(text, atts, undefined, undefined, call)} onStop={onStop} />
@@ -1294,7 +1296,8 @@ export function NewSessionColumn({ col, variant, index, count, place }: { col: E
   const [push, setPush] = React.useState(true)
   const phones = useHasPushDevice()
   const copy = useNewCopy(col.path, hasTask(`new:${col.path}`))
-  const eng = useActiveEngine()
+  const [engineSel, setEngineSel] = React.useState('')    // the new session's own engine ("" = default)
+  const eng = useSessionEngine(engineSel || undefined)
   const planOk = !eng.caps || eng.caps.plan_mode
   const newCommands = useSlashCommands(col.path, { model, onModel: setModel, effort, onEffort: setEffort, plan: planMode, onPlan: planOk ? () => setPlanMode((p) => !p) : undefined, planOff: planOk ? undefined : t('engoff.notWith', { engine: eng.caps?.label || eng.id }) })
   const composer = React.useRef<ComposerHandle>(null)
@@ -1326,7 +1329,7 @@ export function NewSessionColumn({ col, variant, index, count, place }: { col: E
   // The first message (or voice note) creates the session, which then takes the column.
   const start = async (body: { message?: string; client_id?: string; attachments?: string[]; voice?: string }, pending: Parameters<ReturnType<typeof usePending.getState>['add']>[1]) => {
     try {
-      const s = await create.mutateAsync({ path: col.path, title: title.trim() || undefined, model: model || undefined, effort: (eng.caps?.effort.length !== 0 && effort) || undefined, plan_mode: (planOk && planMode) || undefined, push: push ? undefined : false, worktree: copy.value, ...body })
+      const s = await create.mutateAsync({ path: col.path, title: title.trim() || undefined, model: model || undefined, effort: (eng.caps?.effort.length !== 0 && effort) || undefined, plan_mode: (planOk && planMode) || undefined, push: push ? undefined : false, engine: engineSel || undefined, worktree: copy.value, ...body })
       made.current = s.id
       const task = takeTask(`new:${col.path}`, body.message || '')
       if (task) void api.post(`/api/tasks/${seg(task)}/session`, { session: s.id }).catch(() => undefined)   // the task follows this session
@@ -1428,7 +1431,7 @@ export function NewSessionColumn({ col, variant, index, count, place }: { col: E
             <div className="grid gap-1.5">
               <span className="text-sm font-medium">{t('sessions.model.label')}</span>
               <div>
-                <ModelPicker chosen={model} onChange={setModel} effort={effort} onEffort={setEffort} />
+                <ModelPicker chosen={model} onChange={setModel} effort={effort} onEffort={setEffort} engine={engineSel || undefined} engineChoice={engineSel} onEngine={(e) => { setEngineSel(e); setModel('') }} />
               </div>
             </div>
             {/* no plan mode with the active engine: greyed with the reason, never hidden */}

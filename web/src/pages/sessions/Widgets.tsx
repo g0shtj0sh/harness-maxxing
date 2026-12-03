@@ -2,10 +2,11 @@
 import { Check, ChevronDown, Cpu } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/i18n'
-import { useActiveEngine, useChatModels, useClaudeStatus } from '@/lib/queries'
+import { useChatModels, useClaudeStatus } from '@/lib/queries'
 import { Badge, confirm, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, StatusDot, Tooltip } from '@/components/ui'
 import { EFFORTS, type Effort, type Session } from '@/lib/types'
 import { windowOf, fmtTokens, modelLabel } from './util'
+import { EngineSection, useSessionEngine } from '@/features/engines/SessionEngine'
 
 /** `openrouter/z-ai/glm-4.6` -> `glm-4.6`; a Claude id stays (modelLabel names it). */
 function shortModel(id: string): string {
@@ -63,6 +64,10 @@ export function ModelPicker({
   effort,
   onEffort,
   defaultModel,
+  engine,
+  engineChoice,
+  engineDefault,
+  onEngine,
 }: {
   /** Model chosen for the next turns ("" = default). */
   chosen: string
@@ -78,11 +83,19 @@ export function ModelPicker({
   onEffort?: (effort: Effort | '') => void
   /** What "Default" runs when it is not the server's default model (an agent's conversation: the agent's model). */
   defaultModel?: string
+  /** The engine of the next turns (its models are listed), the session's own choice, what Default runs, and the
+   *  change of engine (features/engines/SessionEngine.tsx); without `onEngine` the menu has no Engine section. */
+  engine?: string
+  engineChoice?: string
+  engineDefault?: string
+  onEngine?: (engine: string) => void
 }) {
   const t = useT()
   // the active engine's list (one engine for all Harness): its own models, then the favourites of Settings -> Engine
-  const { data } = useChatModels()
-  const { caps } = useActiveEngine()
+  const sessionEngine = useSessionEngine(engine)
+  const { data } = useChatModels(sessionEngine.id || undefined)
+  const { caps } = sessionEngine
+  const otherEngine = !!onEngine && !!sessionEngine.active && sessionEngine.id !== sessionEngine.active
   const all = data?.models || []
   const models = all.map((m) => ({ ...m, label: m.label || shortModel(m.id) }))
   const def = defaultModel || data?.default || ''
@@ -140,6 +153,7 @@ export function ModelPicker({
           >
             <Cpu className="size-3.5 shrink-0" />
             {/* narrow composer (the gauge's ring look): the icon only, the tooltip and the menu name the model */}
+            {otherEngine && <span className="shrink-0 rounded bg-primary/10 px-1 text-[10px] text-primary" data-testid="hm-engine-badge">{caps?.label}</span>}
             <span className="truncate @max-md:hidden">{label}</span>
             {canEffort && effort && <span className="shrink-0 text-[10px] text-muted-foreground/80 @max-md:hidden">· {t(`effort.${effort}`)}</span>}
             {differs && (
@@ -157,6 +171,7 @@ export function ModelPicker({
           {real ? t('sessions.model.answered', { model: modelLabel(real, models) }) : t('sessions.model.nextTurn')}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {onEngine && <EngineSection choice={engineChoice || ''} inherited={engineDefault} onEngine={onEngine} />}
         <DropdownMenuItem onSelect={() => void pick('')}>
           <span className="flex size-4 items-center justify-center">{!chosen && <Check className="!text-foreground" />}</span>
           <span className="flex-1">{t('sessions.model.default')}</span>

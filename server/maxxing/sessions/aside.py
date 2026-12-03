@@ -44,7 +44,8 @@ def ask(sid: str, question: str) -> dict:
     if not question:
         raise SessionError(400, "empty", "Empty question")
     from .. import engines
-    eng = engines.active(config.load_config())
+    from ..engines import per_session                   # the session's own engine (engines/per_session.py)
+    eng = per_session.of_session(config.load_config(), m)
     if not engines.caps(eng)["aside"]:
         raise SessionError(409, "engine_unsupported",
                            f"Side questions are not available with {engines.caps(eng)['label']} (Settings -> Engine).")

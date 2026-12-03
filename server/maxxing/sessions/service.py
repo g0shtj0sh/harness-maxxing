@@ -195,7 +195,13 @@ def public(meta: dict, exits_waiting: dict[str, dict] | None = None) -> dict:
             "browser_asks": _browser_waiting(m["id"]),
             "browser_exit": _exit_waiting(m["id"]) if exits_waiting is None else exits_waiting.get(m["id"]),
             "device_asks": _devices_waiting(m["id"]), "compact_tokens": _own_compact(m),
-            "engine": _thread_engine(m)}
+            "engine": _thread_engine(m), **_engine_fields(m)}
+
+
+def _engine_fields(m: dict) -> dict:
+    """The session's own engine choice, the engine of its next turn and what Default runs (engines/per_session.py)."""
+    from ..engines import per_session
+    return per_session.public(m)
 
 
 def _own_compact(m: dict) -> int | None:
@@ -392,8 +398,9 @@ def create_session(path: str, message: str | None = None, title: str | None = No
                    client_id: str | None = None, silent_ok: bool = False, ref: str | None = None,
                    effort: str | None = None, worktree: dict | None = None, call: str | None = None,
                    sender: dict | None = None, shown: str | None = None, push: bool = True,
-                   budget_usd: float | None = None, mcp_loaded: list[str] | None = None) -> dict:
-    """Its turns run on the active engine of the moment (Settings -> Engine), like every session's.
+                   budget_usd: float | None = None, mcp_loaded: list[str] | None = None, engine: str = "") -> dict:
+    """Its turns run on its own engine when it has one (`engine`, engines/per_session.py), else on the active engine
+    of the moment (Settings -> Engine), like every session's.
     `mcp_loaded`: MCP servers loaded in every turn of it (an agent's pinned servers, agents.py; `maxxing mcp load`).
     `budget_usd`: a scheduled job's cap per run (runner.py); `push`: False = this session never rings the phones (Mobile notifications, api/push.py).
     `worktree` = {repo, base?, prepare?, copy_env?, pr?}: the session works on a separate copy (worktrees.py),
@@ -419,6 +426,8 @@ def create_session(path: str, message: str | None = None, title: str | None = No
                           permission_mode=permission_mode)
     if not push:
         meta["push"] = False
+    if engine:                                        # its own engine (engines/per_session.py)
+        meta["engine"] = engine
     if budget_usd:
         meta["budget_usd"] = float(budget_usd)
     if mcp_loaded:
