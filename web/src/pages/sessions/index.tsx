@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Columns2, Keyboard, LayoutGrid, MessageSquarePlus, MessagesSquare, PanelLeftOpen } from 'lucide-react'
+import { pinToVisualViewport } from '@/lib/pin-to-viewport'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { animateBack, animateIn, animateOut, EASE_OUT, reducedMotion, usePresence } from '@/lib/presence'
@@ -812,27 +813,8 @@ function MobileOverlay({ col, sessions, onPick }: { col: Col; sessions: Session[
   // next one), else the others of a Zones layout could only be found again in the list.
   useSwipe(body, several, go)
   React.useLayoutEffect(() => {
-    const vv = window.visualViewport
     const el = ref.current
-    if (!vv || !el) return
-    // at most one write per frame (the keyboard fires many resize / scroll events while it moves)
-    let frame = 0
-    const write = () => {
-      frame = 0
-      el.style.height = `${vv.height}px`
-      el.style.transform = `translateY(${vv.offsetTop}px)`
-    }
-    const apply = () => {
-      if (!frame) frame = requestAnimationFrame(write)
-    }
-    write()
-    vv.addEventListener('resize', apply)
-    vv.addEventListener('scroll', apply)
-    return () => {
-      cancelAnimationFrame(frame)
-      vv.removeEventListener('resize', apply)
-      vv.removeEventListener('scroll', apply)
-    }
+    return el ? pinToVisualViewport(el) : undefined
   }, [])
   React.useEffect(() => {
     const prev = document.body.style.overflow
