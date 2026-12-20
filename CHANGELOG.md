@@ -13,6 +13,7 @@ New:
 - **Talk to your computer or phone.** In a voice mode call, the new screen button lets the voice see one of your devices and use it while you talk: with a cloud voice, ask "click Send", "scroll down" or "open Notes" and it does it itself, and hands anything longer to the session as before; with the local voice, short phrases ("scroll down", "a bit more", "next tab", "go back", "type see you tomorrow", in English or French) are done at once, without a round trip to the session. Same checks as Claude's own actions (Control mode, paused, in your hands), listed in Recent actions.
 
 Fixed:
+- **A voice message takes the pictures and text of the message box with it.** Recording a voice note after attaching files sent the recording alone and left the files behind: they now go in the same message, and a file still uploading is waited for.
 - **Scheduled jobs: the archive keeps the last 200 removals.** A line separator in pasted text could make an older job disappear from the list too soon.
 - **Keys: the list no longer shows the start of a value.** It showed the first 4 characters of every key (the start of a password, for one); now only a public kind marker such as `sk-proj-…` or `ghp_…`, otherwise `…`. A revealed value hides again as soon as you leave the tab, and the browser never keeps the list or a revealed value.
 - **Smoother motion:** sidebar icons ease under the pointer, and notifications such as "Harness finished" glide in on a soft curve.
